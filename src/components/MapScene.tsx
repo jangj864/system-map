@@ -8,7 +8,6 @@ import { NodeIcon } from "../map/NodeIcon";
 import type { ConnectionState, MapLayout } from "../map/types";
 
 type MapSceneProps = {
-  overview: boolean;
   flowEdges: MapEdge[];
   activeId: string | null;
   selectedId: string | null;
@@ -25,7 +24,6 @@ type MapSceneProps = {
 };
 
 function MapSceneComponent({
-  overview,
   flowEdges,
   activeId,
   selectedId,
@@ -44,7 +42,7 @@ function MapSceneComponent({
     <svg
       viewBox={`0 0 ${width} ${height}`}
       role="group"
-      aria-label={overview ? "Paper lifecycle overview" : "Interactive paper lifecycle network"}
+      aria-label="Interactive paper lifecycle network"
     >
       <MarkerDefinitions />
       <g ref={viewportRef}>
@@ -85,7 +83,8 @@ function MapSceneComponent({
           const active =
             edge.source === activeId ||
             edge.target === activeId ||
-            (!overview && (inUpstreamPath || inDownstreamPath));
+            inUpstreamPath ||
+            inDownstreamPath;
 
           return (
             <path
@@ -122,7 +121,7 @@ function MapSceneComponent({
               tabIndex={0}
               aria-label={node.label}
               aria-description={node.description}
-              aria-pressed={overview ? undefined : selectedId === node.id}
+              aria-pressed={selectedId === node.id}
               onMouseEnter={() => onHover(node.id)}
               onMouseLeave={() => onHover(null)}
               onFocus={(event) => {
@@ -140,6 +139,12 @@ function MapSceneComponent({
             >
               <rect
                 className="node-card"
+                width={NODE_SIZE.width}
+                height={NODE_SIZE.height}
+                rx="10"
+              />
+              <rect
+                className="node-focus-ring"
                 width={NODE_SIZE.width}
                 height={NODE_SIZE.height}
                 rx="10"

@@ -2,7 +2,6 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { NODE_SIZE, ZOOM } from "../map/config";
 import { createMapLayout } from "../map/layout";
 import { getVisibleNodes, traceConnections } from "../map/model";
-import { overviewEdges, traceOverviewConnections } from "../map/overview";
 import type { MapLayout, ViewState } from "../map/types";
 import { edges, type MapNode } from "../systemMapData";
 import { MapControls } from "./MapControls";
@@ -17,22 +16,12 @@ const networkLayout = createMapLayout(networkNodes, networkIds);
 const networkEdges = edges.filter(
   (edge) => networkIds.has(edge.source) && networkIds.has(edge.target),
 );
-const overviewNodes = networkNodes.filter(
-  (node) => node.kind === "branch" || node.kind === "concept",
-);
-const overviewIds = new Set(overviewNodes.map((node) => node.id));
-const overviewLayout = {
-  ...networkLayout,
-  positions: new Map([...networkLayout.positions].filter(([id]) => overviewIds.has(id))),
-};
-
 type MapNetworkProps = {
-  overview: boolean;
   selected: MapNode | null;
   onSelect: (node: MapNode | null) => void;
 };
 
-export function MapNetwork({ overview, selected, onSelect }: MapNetworkProps) {
+export function MapNetwork({ selected, onSelect }: MapNetworkProps) {
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [size, setSize] = useState<StageSize>({ width: 1, height: 1 });
   const [scale, setScale] = useState(1);
@@ -43,12 +32,16 @@ export function MapNetwork({ overview, selected, onSelect }: MapNetworkProps) {
   const animationRef = useRef<number | null>(null);
   const previousSize = useRef(size);
   const activeId = hoveredId ?? selected?.id ?? null;
-  const connectionState = useMemo(
-    () => (overview ? traceOverviewConnections(activeId) : traceConnections(activeId)),
-    [activeId, overview],
-  );
-  const initialScale = getInitialScale(size);
-  const layout = overview ? overviewLayout : networkLayout;
+  const connectionState = useMemo(() => traceConnections(activeId), [activeId]);
+  const layout = networkLayout;
+  const [bounds, setBounds] = useState<DOMRect | null>(null);
+  const initialView = useMemo(() => getInitialView(size, bounds), [size, bounds]);
+  const initialScale = initialView.scale;
+
+  useLayoutEffect(() => {
+    const viewport = viewportRef.current;
+    if (viewport) setBounds(viewport.getBBox());
+  }, []);
 
   const updateView = useCallback((view: ViewState) => {
     viewRef.current = view;
@@ -112,7 +105,7 @@ export function MapNetwork({ overview, selected, onSelect }: MapNetworkProps) {
   }, []);
 
   useLayoutEffect(() => {
-    if (size.width <= 1 || size.height <= 1) return;
+    if (size.width <= 1 || size.height <= 1 || !bounds) return;
     const resized = previousSize.current !== size;
     previousSize.current = size;
 
@@ -120,9 +113,9 @@ export function MapNetwork({ overview, selected, onSelect }: MapNetworkProps) {
       const nextScale = getFocusScale(selected, size, initialScale);
       animateView(centerOn(layout, size, selected.id, nextScale), resized ? 0 : 320);
     } else if (resized) {
-      animateView(centerOn(layout, size, "central", initialScale), 0);
+      animateView(initialView, 0);
     }
-  }, [animateView, initialScale, layout, selected, size]);
+  }, [animateView, bounds, initialView, initialScale, layout, selected, size]);
 
   useEffect(() => cancelAnimation, [cancelAnimation]);
 
@@ -147,7 +140,10 @@ export function MapNetwork({ overview, selected, onSelect }: MapNetworkProps) {
   const zoom = useCallback(
     (factor: number, centerX = size.width / 2, centerY = size.height / 2, duration = 180) => {
       const current = viewRef.current;
-      const nextScale = Math.max(ZOOM.min, Math.min(ZOOM.max, current.scale * factor));
+      const nextScale = Math.max(
+        Math.min(ZOOM.min, initialScale),
+        Math.min(ZOOM.max, current.scale * factor),
+      );
       const ratio = nextScale / current.scale;
 
       animateView(
@@ -159,7 +155,7 @@ export function MapNetwork({ overview, selected, onSelect }: MapNetworkProps) {
         duration,
       );
     },
-    [animateView, size],
+    [animateView, initialScale, size],
   );
 
   useEffect(() => {
@@ -209,12 +205,12 @@ export function MapNetwork({ overview, selected, onSelect }: MapNetworkProps) {
   function reset() {
     setHoveredId(null);
     onSelect(null);
-    animateView(centerOn(layout, size, "central", initialScale));
+    animateView(initialView);
   }
 
   return (
     <div
-      className={overview ? "map-stage map-stage--overview" : "map-stage"}
+      className="map-stage"
       ref={stageRef}
       onPointerDown={startDrag}
       onPointerMove={moveDrag}
@@ -229,8 +225,7 @@ export function MapNetwork({ overview, selected, onSelect }: MapNetworkProps) {
       }}
     >
       <MapScene
-        overview={overview}
-        flowEdges={overview ? overviewEdges : networkEdges}
+        flowEdges={networkEdges}
         activeId={activeId}
         selectedId={selected?.id ?? null}
         connectionState={connectionState}
@@ -238,11 +233,16 @@ export function MapNetwork({ overview, selected, onSelect }: MapNetworkProps) {
         width={size.width}
         height={size.height}
         viewportRef={viewportRef}
-        visibleIds={overview ? overviewIds : networkIds}
-        visibleNodes={overview ? overviewNodes : networkNodes}
+        visibleIds={networkIds}
+        visibleNodes={networkNodes}
         onHover={setHoveredId}
         onKeyboardFocus={revealFocusedNode}
-        onSelect={onSelect}
+        onSelect={(node) => {
+          if (selected?.id === node.id) {
+            animateView(centerOn(layout, size, node.id, getFocusScale(node, size, initialScale)));
+          }
+          onSelect(node);
+        }}
       />
       <MapControls
         scale={scale / initialScale}
@@ -257,18 +257,30 @@ export function MapNetwork({ overview, selected, onSelect }: MapNetworkProps) {
         <span>
           <i className="flow-key" /> Material flow
         </span>
-        {!overview && (
-          <span>
-            <i className="safety-key" /> Safety
-          </span>
-        )}
+        <span>
+          <i className="safety-key" /> Safety
+        </span>
       </div>
     </div>
   );
 }
 
-function getInitialScale({ width, height }: StageSize) {
-  return Math.max(ZOOM.min, Math.min(width / 1290, height / 1080, 1));
+function getInitialView({ width, height }: StageSize, bounds: DOMRect | null): ViewState {
+  if (!bounds || width <= 1 || height <= 1) return { x: 0, y: 0, scale: 1 };
+
+  const horizontalPadding = Math.min(32, width * 0.06);
+  const verticalPadding = Math.min(56, height * 0.15);
+  const scale = Math.min(
+    (width - 2 * horizontalPadding) / bounds.width,
+    (height - 2 * verticalPadding) / bounds.height,
+    1,
+  );
+
+  return {
+    x: width / 2 - (bounds.x + bounds.width / 2) * scale,
+    y: height / 2 - (bounds.y + bounds.height / 2) * scale,
+    scale,
+  };
 }
 
 function getFocusScale(node: MapNode, size: StageSize, initialScale: number) {
