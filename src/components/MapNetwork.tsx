@@ -109,6 +109,24 @@ export function MapNetwork({ selected, onSelect }: MapNetworkProps) {
 
   useEffect(() => cancelAnimation, [cancelAnimation]);
 
+  const revealFocusedNode = useCallback(
+    (node: MapNode) => {
+      const point = layout.positions.get(node.id);
+      if (!point || size.width <= 1 || size.height <= 1) return;
+
+      const view = viewRef.current;
+      const left = view.x + point.x * view.scale;
+      const top = view.y + point.y * view.scale;
+      const right = left + NODE_SIZE.width * view.scale;
+      const bottom = top + NODE_SIZE.height * view.scale;
+
+      if (left < 8 || top < 8 || right > size.width - 8 || bottom > size.height - 8) {
+        animateView(centerOn(layout, size, node.id, view.scale), 0);
+      }
+    },
+    [animateView, size],
+  );
+
   const zoom = useCallback(
     (factor: number, centerX = size.width / 2, centerY = size.height / 2, duration = 180) => {
       const current = viewRef.current;
@@ -186,9 +204,16 @@ export function MapNetwork({ selected, onSelect }: MapNetworkProps) {
       onPointerUp={endDrag}
       onPointerCancel={endDrag}
       onLostPointerCapture={endDrag}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") {
+          setHoveredId(null);
+          onSelect(null);
+        }
+      }}
     >
       <MapScene
         activeId={activeId}
+        selectedId={selected?.id ?? null}
         connectionState={connectionState}
         layout={layout}
         width={size.width}
@@ -197,6 +222,7 @@ export function MapNetwork({ selected, onSelect }: MapNetworkProps) {
         visibleIds={visibleIds}
         visibleNodes={visibleNodes}
         onHover={setHoveredId}
+        onKeyboardFocus={revealFocusedNode}
         onSelect={onSelect}
       />
       <MapControls
@@ -221,7 +247,7 @@ export function MapNetwork({ selected, onSelect }: MapNetworkProps) {
 }
 
 function getInitialScale({ width, height }: StageSize) {
-  return Math.max(0.28, Math.min(width / 1230, height / 970, 1));
+  return Math.max(ZOOM.min, Math.min(width / 1290, height / 1080, 1));
 }
 
 function getFocusScale(node: MapNode, size: StageSize, initialScale: number) {
@@ -234,6 +260,5 @@ function centerOn(layout: MapLayout, size: StageSize, nodeId: string, scale: num
   const point = layout.positions.get(nodeId);
   const x = point ? point.x + NODE_SIZE.width / 2 : layout.canvasWidth / 2;
   const y = point ? point.y + NODE_SIZE.height / 2 : layout.canvasHeight / 2;
-  const focusY = nodeId !== "central" && size.width < 650 ? 0.37 : 0.5;
-  return { x: size.width / 2 - x * scale, y: size.height * focusY - y * scale, scale };
+  return { x: size.width / 2 - x * scale, y: size.height / 2 - y * scale, scale };
 }

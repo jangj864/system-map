@@ -10,11 +10,10 @@ const groups = [
 ] as const;
 
 type MapDirectoryProps = {
-  activeBranchId?: string;
   onSelect: (node: MapNode) => void;
 };
 
-export function MapDirectory({ activeBranchId, onSelect }: MapDirectoryProps) {
+export function MapDirectory({ onSelect }: MapDirectoryProps) {
   return (
     <nav className="map-directory" aria-label="Map branches">
       <h2 className="map-directory-title">Explore the map</h2>
@@ -30,7 +29,6 @@ export function MapDirectory({ activeBranchId, onSelect }: MapDirectoryProps) {
                     type="button"
                     className="map-directory-link"
                     style={branchStyle(branch.branch)}
-                    aria-pressed={branch.id === activeBranchId}
                     onClick={() => onSelect(branch)}
                   >
                     <span className="map-directory-icon" aria-hidden="true">

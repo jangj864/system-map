@@ -9,6 +9,7 @@ import type { ConnectionState, MapLayout } from "../map/types";
 
 type MapSceneProps = {
   activeId: string | null;
+  selectedId: string | null;
   connectionState: ConnectionState;
   layout: MapLayout;
   width: number;
@@ -17,11 +18,13 @@ type MapSceneProps = {
   visibleIds: Set<string>;
   visibleNodes: MapNode[];
   onHover: (id: string | null) => void;
+  onKeyboardFocus: (node: MapNode) => void;
   onSelect: (node: MapNode) => void;
 };
 
 function MapSceneComponent({
   activeId,
+  selectedId,
   connectionState,
   layout,
   width,
@@ -30,6 +33,7 @@ function MapSceneComponent({
   visibleIds,
   visibleNodes,
   onHover,
+  onKeyboardFocus,
   onSelect,
 }: MapSceneProps) {
   return (
@@ -101,6 +105,7 @@ function MapSceneComponent({
           const lines = splitLabel(node.label);
           const isActive = activeId === node.id;
           const isRelated =
+            node.parentId === activeId ||
             connectionState.upstream.has(node.id) ||
             connectionState.downstream.has(node.id) ||
             connectionState.hierarchy.has(node.id);
@@ -115,9 +120,14 @@ function MapSceneComponent({
               role="button"
               tabIndex={0}
               aria-label={node.label}
+              aria-description={node.description}
+              aria-pressed={selectedId === node.id}
               onMouseEnter={() => onHover(node.id)}
               onMouseLeave={() => onHover(null)}
-              onFocus={() => onHover(node.id)}
+              onFocus={(event) => {
+                onHover(node.id);
+                if (event.currentTarget.matches(":focus-visible")) onKeyboardFocus(node);
+              }}
               onBlur={() => onHover(null)}
               onClick={() => onSelect(node)}
               onKeyDown={(event) => {
@@ -155,17 +165,7 @@ function MapSceneComponent({
   );
 }
 
-export const MapScene = memo(
-  MapSceneComponent,
-  (previous, next) =>
-    previous.activeId === next.activeId &&
-    previous.connectionState === next.connectionState &&
-    previous.layout === next.layout &&
-    previous.width === next.width &&
-    previous.height === next.height &&
-    previous.visibleIds === next.visibleIds &&
-    previous.visibleNodes === next.visibleNodes,
-);
+export const MapScene = memo(MapSceneComponent);
 
 function MarkerDefinitions() {
   const markers = [

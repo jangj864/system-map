@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import paperLifecycleIllustration from "../assets/paper-lifecycle-illustration.png";
 import { branchRoots } from "../map/model";
 import type { MapNode } from "../systemMapData";
@@ -6,28 +6,48 @@ import { MapDirectory } from "./MapDirectory";
 import { MapNetwork } from "./MapNetwork";
 import { MapOverview } from "./MapOverview";
 import { MapToolbar, type MapMode } from "./MapToolbar";
-import { NodeDetails } from "./NodeDetails";
 
 export function SystemMap() {
   const [mode, setMode] = useState<MapMode>("overview");
   const [selected, setSelected] = useState<MapNode | null>(null);
+  const networkRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    if (!selected) return;
-
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") setSelected(null);
+    if (mode === "network" && document.activeElement === document.body) {
+      networkRef.current?.focus({ preventScroll: true });
     }
+  }, [mode]);
 
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [selected]);
+  function changeMode(nextMode: MapMode) {
+    if (nextMode === mode) return;
+    setSelected(null);
+    setMode(nextMode);
+  }
 
-  const activeBranch = selected && branchRoots.find((branch) => branch.branch === selected.branch);
+  function exploreBranch(node: MapNode) {
+    setSelected(node);
+    setMode("network");
+  }
+
+  if (mode === "network") {
+    return (
+      <div className="map-app map-app--network">
+        <MapToolbar mode={mode} onModeChange={changeMode} />
+        <main
+          className="map-network-workspace"
+          aria-label="Full network"
+          tabIndex={-1}
+          ref={networkRef}
+        >
+          <MapNetwork selected={selected} onSelect={setSelected} />
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="map-app">
-      <MapToolbar mode={mode} onModeChange={setMode} />
+      <MapToolbar mode={mode} onModeChange={changeMode} />
       <main className="map-main">
         <header className="map-hero">
           <div className="map-hero-copy">
@@ -49,35 +69,19 @@ export function SystemMap() {
         </header>
 
         <div className="map-workspace">
-          <MapDirectory activeBranchId={activeBranch?.id} onSelect={setSelected} />
+          <MapDirectory onSelect={exploreBranch} />
           <section className="map-board" aria-labelledby="board-title">
             <header className="map-board-header">
               <div>
-                <h2 id="board-title">{mode === "overview" ? "System overview" : "Full network"}</h2>
-                <p>
-                  {mode === "overview"
-                    ? "Select a branch to explore its materials, processes, and outcomes."
-                    : "Drag to pan, zoom to inspect, and select a node to trace its connections."}
-                </p>
+                <h2 id="board-title">System overview</h2>
+                <p>Select a branch to explore it in the full network.</p>
               </div>
               <span className="map-board-count">{branchRoots.length} branches</span>
             </header>
-            {mode === "overview" ? (
-              <MapOverview onSelect={setSelected} selectedId={activeBranch?.id} />
-            ) : (
-              <MapNetwork selected={selected} onSelect={setSelected} />
-            )}
+            <MapOverview onSelect={exploreBranch} />
           </section>
         </div>
       </main>
-      {selected && (
-        <NodeDetails
-          node={selected}
-          onClose={() => setSelected(null)}
-          onSelect={setSelected}
-          onShowNetwork={mode === "overview" ? () => setMode("network") : undefined}
-        />
-      )}
     </div>
   );
 }

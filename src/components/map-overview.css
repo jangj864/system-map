@@ -89,8 +89,7 @@
     box-shadow 160ms ease;
 }
 
-.overview-card:hover,
-.overview-card[aria-current="true"] {
+.overview-card:hover {
   border-color: color-mix(in srgb, var(--branch-color) 62%, #b3ab97);
   background: color-mix(in srgb, var(--branch-color) 8%, #fff9ec);
   box-shadow: 1px 3px 0 #584c3430;
@@ -163,8 +162,7 @@
   background: #f8ecdc;
 }
 
-.overview-lane--outcomes .overview-card:nth-child(2):hover,
-.overview-lane--outcomes .overview-card:nth-child(2)[aria-current="true"] {
+.overview-lane--outcomes .overview-card:nth-child(2):hover {
   border-color: #9e7857;
   background: #f5e6d2;
 }
@@ -182,8 +180,7 @@
   color: #203c2d;
 }
 
-.overview-card--featured:hover,
-.overview-card--featured[aria-current="true"] {
+.overview-card--featured:hover {
   border-color: #31523b;
   background: #d6e4d0;
   box-shadow: 2px 4px 0 #4b684748;

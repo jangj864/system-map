@@ -20,7 +20,6 @@ const outcomes = [
 
 type MapOverviewProps = {
   onSelect: (node: MapNode) => void;
-  selectedId?: string | null;
 };
 
 type OverviewCardProps = MapOverviewProps & {
@@ -30,9 +29,7 @@ type OverviewCardProps = MapOverviewProps & {
   featured?: boolean;
 };
 
-export function MapOverview({ onSelect, selectedId }: MapOverviewProps) {
-  const selection = { selectedId, onSelect };
-
+export function MapOverview({ onSelect }: MapOverviewProps) {
   return (
     <div className="map-overview">
       <div className="overview-flow">
@@ -40,7 +37,7 @@ export function MapOverview({ onSelect, selectedId }: MapOverviewProps) {
           <h2>Paper sources</h2>
           <div className="overview-card-list">
             {sources.map((source) => (
-              <OverviewCard key={source.id} {...source} {...selection} />
+              <OverviewCard key={source.id} {...source} onSelect={onSelect} />
             ))}
           </div>
         </section>
@@ -51,10 +48,10 @@ export function MapOverview({ onSelect, selectedId }: MapOverviewProps) {
             <OverviewCard
               id="collection_sorting"
               material="Separate usable paper and board"
-              {...selection}
+              onSelect={onSelect}
             />
             <span className="overview-process-link" aria-hidden="true" />
-            <OverviewCard id="diy_recycling" artId="blending" featured {...selection} />
+            <OverviewCard id="diy_recycling" artId="blending" featured onSelect={onSelect} />
           </div>
         </section>
 
@@ -62,7 +59,7 @@ export function MapOverview({ onSelect, selectedId }: MapOverviewProps) {
           <h2>Applications + return</h2>
           <div className="overview-card-list">
             {outcomes.map((outcome) => (
-              <OverviewCard key={outcome.id} {...outcome} {...selection} />
+              <OverviewCard key={outcome.id} {...outcome} onSelect={onSelect} />
             ))}
             <span className="overview-outcome-link" aria-hidden="true" />
           </div>
@@ -76,7 +73,7 @@ export function MapOverview({ onSelect, selectedId }: MapOverviewProps) {
   );
 }
 
-function OverviewCard({ id, artId, material, featured, selectedId, onSelect }: OverviewCardProps) {
+function OverviewCard({ id, artId, material, featured, onSelect }: OverviewCardProps) {
   const node = nodeById.get(id);
   if (!node) return null;
 
@@ -85,7 +82,6 @@ function OverviewCard({ id, artId, material, featured, selectedId, onSelect }: O
       type="button"
       className={`overview-card${featured ? " overview-card--featured" : ""}`}
       style={branchStyle(node.branch)}
-      aria-current={selectedId === id ? "true" : undefined}
       onClick={() => onSelect(node)}
     >
       <span className="overview-card-heading">
