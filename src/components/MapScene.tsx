@@ -143,12 +143,6 @@ function MapSceneComponent({
                 height={NODE_SIZE.height}
                 rx="10"
               />
-              <rect
-                className="node-focus-ring"
-                width={NODE_SIZE.width}
-                height={NODE_SIZE.height}
-                rx="10"
-              />
               <rect className="node-icon-background" x="12" y="21" width="34" height="34" rx="10" />
               <g transform="translate(19 28) scale(1.25)">
                 <NodeIcon node={node} />

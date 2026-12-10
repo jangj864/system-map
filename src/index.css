@@ -178,6 +178,7 @@
 
 .map-node {
   cursor: pointer;
+  outline: none;
   transition: opacity 160ms ease;
 }
 
@@ -186,23 +187,6 @@
   stroke: color-mix(in srgb, var(--branch-color) 62%, #f9f3e2);
   stroke-width: 1.15;
   vector-effect: non-scaling-stroke;
-}
-
-.map-node:focus-visible {
-  outline: none;
-}
-
-.node-focus-ring {
-  fill: none;
-  stroke: transparent;
-  stroke-width: 2.5;
-  vector-effect: non-scaling-stroke;
-  pointer-events: none;
-}
-
-.map-node:focus-visible .node-focus-ring,
-.map-node[aria-pressed="true"] .node-focus-ring {
-  stroke: #2264b6;
 }
 
 .map-node.branch .node-card {
@@ -216,6 +200,12 @@
 .map-node:hover .node-card {
   fill: var(--branch-color, var(--color-ink));
   stroke: var(--branch-color, var(--color-ink));
+}
+
+.map-node:focus-visible .node-card,
+.map-node[aria-pressed="true"] .node-card {
+  stroke: #2264b6;
+  stroke-width: 2.5;
 }
 
 .map-node.muted {
