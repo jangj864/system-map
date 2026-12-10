@@ -72,11 +72,6 @@ export const HIDDEN_NODE_IDS = new Set([
   "decorative_objects",
   "application_merchandise",
   "application_packaging",
-  "project_blending",
-  "project_bonding",
-  "project_compression",
-  "stretching",
-  "project_drying",
   "heat_exposure",
   "avoid_hot_sources",
 ]);

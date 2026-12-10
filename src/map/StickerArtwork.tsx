@@ -423,46 +423,6 @@ const merchandise = (
   </>
 );
 
-const cardboard = (
-  <>
-    <path d="m22 42 50-16 26 15v13L48 71 22 56Z" fill={paleKraft} />
-    <path d="m22 55 26 15 50-16v11L48 82 22 67Z" fill={darkKraft} />
-    <path d="m22 42 26 15 50-16v12L48 70 22 55Z" fill={kraft} />
-    <path
-      d="m23 48 3-1 4 6 4-1 4 6 5-1 4 6 5-5 6 1 6-5 5 1 7-5 5 1 6-5 5 1 5-5"
-      fill="none"
-      stroke={cream}
-      strokeWidth="2"
-    />
-    <Detail d="M48 71v10m-19-21 13 8m13 4 39-13" />
-  </>
-);
-
-const printing = (
-  <>
-    <g transform="translate(34 26) rotate(-11)">
-      <Sheet color={paper} />
-    </g>
-    <g transform="translate(47 22) rotate(9)">
-      <Sheet printed />
-    </g>
-    <path d="M29 73 60 58l33 12-34 15Z" fill={cream} />
-    <Detail d="m36 75 23 8 28-12m-39-2 14-6m-9 8 14-6m-8 8 10-4" />
-  </>
-);
-
-const dyeing = (
-  <>
-    <path d="m23 61 20-12 18 9-18 15Z" fill={paper} />
-    <path d="m36 68 21-13 20 10-21 16Z" fill={sage} />
-    <path d="m49 73 22-13 23 10-22 16Z" fill={paleClay} />
-    <path d="m68 43 12-15 5 4-13 15Z" fill={cream} />
-    <path d="m78 29 8-9a5 5 0 0 1 7 6l-8 9Z" fill={forest} />
-    <path d="M65 49c-1 5-6 9-6 13a5 5 0 0 0 10 0c0-4-4-8-4-13Z" fill={clay} />
-    <Detail d="m54 75 18 8 17-12" tone={clay} />
-  </>
-);
-
 const flammability = (
   <>
     <path d="m60 16 35 62a4 4 0 0 1-4 6H29a4 4 0 0 1-4-6Z" fill={paleClay} />
@@ -583,9 +543,8 @@ export const artworkByNode: Record<string, ReactNode> = {
   artwork,
   interior_objects: interiors,
   recycled_merchandise: merchandise,
-  sample_a: cardboard,
-  sample_b: printing,
-  dyeing,
+  project_mcdonalds_paper: recycledPaper,
+  project_cutting: shredding,
   final_lampshade: <Lamp />,
   led_source: <Bulb />,
   flammability,
