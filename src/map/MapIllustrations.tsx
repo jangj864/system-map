@@ -66,26 +66,6 @@ type MapIllustrationsProps = {
   visibleIds: Set<string>;
 };
 
-export function NodeSticker({ nodeId, className }: { nodeId: string; className?: string }) {
-  const filterId = useId();
-  const artwork = artworkByNode[nodeId];
-  if (!artwork) return null;
-
-  return (
-    <svg
-      className={className}
-      viewBox={`0 0 ${artWidth} ${artHeight}`}
-      aria-hidden="true"
-      focusable="false"
-    >
-      <InkFilter id={filterId} />
-      <g className="paper-sticker-ink" filter={`url(#${filterId})`}>
-        {artwork}
-      </g>
-    </svg>
-  );
-}
-
 export function MapIllustrations({ layout, visibleIds }: MapIllustrationsProps) {
   const filterId = useId();
   const placements = useMemo(() => placeStickers(layout, visibleIds), [layout, visibleIds]);

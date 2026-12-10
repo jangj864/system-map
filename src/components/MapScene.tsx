@@ -1,5 +1,5 @@
 import { memo, type RefObject } from "react";
-import { edges, type MapNode } from "../systemMapData";
+import type { MapEdge, MapNode } from "../systemMapData";
 import { branchStyle, EDGE_COLORS, labelStartY, NODE_SIZE, splitLabel } from "../map/config";
 import { categoryPath, flowPath } from "../map/layout";
 import { MapIllustrations } from "../map/MapIllustrations";
@@ -8,6 +8,8 @@ import { NodeIcon } from "../map/NodeIcon";
 import type { ConnectionState, MapLayout } from "../map/types";
 
 type MapSceneProps = {
+  overview: boolean;
+  flowEdges: MapEdge[];
   activeId: string | null;
   selectedId: string | null;
   connectionState: ConnectionState;
@@ -23,6 +25,8 @@ type MapSceneProps = {
 };
 
 function MapSceneComponent({
+  overview,
+  flowEdges,
   activeId,
   selectedId,
   connectionState,
@@ -40,7 +44,7 @@ function MapSceneComponent({
     <svg
       viewBox={`0 0 ${width} ${height}`}
       role="group"
-      aria-label="Interactive paper lifecycle network"
+      aria-label={overview ? "Paper lifecycle overview" : "Interactive paper lifecycle network"}
     >
       <MarkerDefinitions />
       <g ref={viewportRef}>
@@ -67,34 +71,31 @@ function MapSceneComponent({
             );
           })}
 
-        {edges
-          .filter((edge) => visibleIds.has(edge.source) && visibleIds.has(edge.target))
-          .map((edge, index) => {
-            const sourcePoint = layout.positions.get(edge.source);
-            const targetPoint = layout.positions.get(edge.target);
-            if (!sourcePoint || !targetPoint) return null;
+        {flowEdges.map((edge, index) => {
+          const sourcePoint = layout.positions.get(edge.source);
+          const targetPoint = layout.positions.get(edge.target);
+          if (!sourcePoint || !targetPoint) return null;
 
-            const inUpstreamPath =
-              (edge.target === activeId || connectionState.upstream.has(edge.target)) &&
-              connectionState.upstream.has(edge.source);
-            const inDownstreamPath =
-              (edge.source === activeId || connectionState.downstream.has(edge.source)) &&
-              connectionState.downstream.has(edge.target);
-            const active =
-              edge.source === activeId ||
-              edge.target === activeId ||
-              inUpstreamPath ||
-              inDownstreamPath;
+          const inUpstreamPath =
+            (edge.target === activeId || connectionState.upstream.has(edge.target)) &&
+            connectionState.upstream.has(edge.source);
+          const inDownstreamPath =
+            (edge.source === activeId || connectionState.downstream.has(edge.source)) &&
+            connectionState.downstream.has(edge.target);
+          const active =
+            edge.source === activeId ||
+            edge.target === activeId ||
+            (!overview && (inUpstreamPath || inDownstreamPath));
 
-            return (
-              <path
-                key={`${edge.source}-${edge.target}-${index}`}
-                d={flowPath(sourcePoint, targetPoint)}
-                className={`flow-edge ${edge.system} ${edge.type} ${active ? "highlighted" : ""}`}
-                markerEnd={`url(#arrow-${edge.type === "safety" ? "safety" : edge.system})`}
-              />
-            );
-          })}
+          return (
+            <path
+              key={`${edge.source}-${edge.target}-${index}`}
+              d={flowPath(sourcePoint, targetPoint)}
+              className={`flow-edge ${edge.system} ${edge.type} ${active ? "highlighted" : ""}`}
+              markerEnd={`url(#arrow-${edge.type === "safety" ? "safety" : edge.system})`}
+            />
+          );
+        })}
 
         <MapIllustrations layout={layout} visibleIds={visibleIds} />
 
@@ -121,7 +122,7 @@ function MapSceneComponent({
               tabIndex={0}
               aria-label={node.label}
               aria-description={node.description}
-              aria-pressed={selectedId === node.id}
+              aria-pressed={overview ? undefined : selectedId === node.id}
               onMouseEnter={() => onHover(node.id)}
               onMouseLeave={() => onHover(null)}
               onFocus={(event) => {

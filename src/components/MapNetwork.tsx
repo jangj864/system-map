@@ -2,24 +2,37 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { NODE_SIZE, ZOOM } from "../map/config";
 import { createMapLayout } from "../map/layout";
 import { getVisibleNodes, traceConnections } from "../map/model";
+import { overviewEdges, traceOverviewConnections } from "../map/overview";
 import type { MapLayout, ViewState } from "../map/types";
-import type { MapNode } from "../systemMapData";
+import { edges, type MapNode } from "../systemMapData";
 import { MapControls } from "./MapControls";
 import { MapScene } from "./MapScene";
 
 type StageSize = { width: number; height: number };
 type DragState = { clientX: number; clientY: number; view: ViewState };
 
-const visibleNodes = getVisibleNodes();
-const visibleIds = new Set(visibleNodes.map((node) => node.id));
-const layout = createMapLayout(visibleNodes, visibleIds);
+const networkNodes = getVisibleNodes();
+const networkIds = new Set(networkNodes.map((node) => node.id));
+const networkLayout = createMapLayout(networkNodes, networkIds);
+const networkEdges = edges.filter(
+  (edge) => networkIds.has(edge.source) && networkIds.has(edge.target),
+);
+const overviewNodes = networkNodes.filter(
+  (node) => node.kind === "branch" || node.kind === "concept",
+);
+const overviewIds = new Set(overviewNodes.map((node) => node.id));
+const overviewLayout = {
+  ...networkLayout,
+  positions: new Map([...networkLayout.positions].filter(([id]) => overviewIds.has(id))),
+};
 
 type MapNetworkProps = {
+  overview: boolean;
   selected: MapNode | null;
   onSelect: (node: MapNode | null) => void;
 };
 
-export function MapNetwork({ selected, onSelect }: MapNetworkProps) {
+export function MapNetwork({ overview, selected, onSelect }: MapNetworkProps) {
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [size, setSize] = useState<StageSize>({ width: 1, height: 1 });
   const [scale, setScale] = useState(1);
@@ -30,8 +43,12 @@ export function MapNetwork({ selected, onSelect }: MapNetworkProps) {
   const animationRef = useRef<number | null>(null);
   const previousSize = useRef(size);
   const activeId = hoveredId ?? selected?.id ?? null;
-  const connectionState = useMemo(() => traceConnections(activeId), [activeId]);
+  const connectionState = useMemo(
+    () => (overview ? traceOverviewConnections(activeId) : traceConnections(activeId)),
+    [activeId, overview],
+  );
   const initialScale = getInitialScale(size);
+  const layout = overview ? overviewLayout : networkLayout;
 
   const updateView = useCallback((view: ViewState) => {
     viewRef.current = view;
@@ -105,7 +122,7 @@ export function MapNetwork({ selected, onSelect }: MapNetworkProps) {
     } else if (resized) {
       animateView(centerOn(layout, size, "central", initialScale), 0);
     }
-  }, [animateView, initialScale, selected, size]);
+  }, [animateView, initialScale, layout, selected, size]);
 
   useEffect(() => cancelAnimation, [cancelAnimation]);
 
@@ -124,7 +141,7 @@ export function MapNetwork({ selected, onSelect }: MapNetworkProps) {
         animateView(centerOn(layout, size, node.id, view.scale), 0);
       }
     },
-    [animateView, size],
+    [animateView, layout, size],
   );
 
   const zoom = useCallback(
@@ -197,7 +214,7 @@ export function MapNetwork({ selected, onSelect }: MapNetworkProps) {
 
   return (
     <div
-      className="map-stage"
+      className={overview ? "map-stage map-stage--overview" : "map-stage"}
       ref={stageRef}
       onPointerDown={startDrag}
       onPointerMove={moveDrag}
@@ -212,6 +229,8 @@ export function MapNetwork({ selected, onSelect }: MapNetworkProps) {
       }}
     >
       <MapScene
+        overview={overview}
+        flowEdges={overview ? overviewEdges : networkEdges}
         activeId={activeId}
         selectedId={selected?.id ?? null}
         connectionState={connectionState}
@@ -219,8 +238,8 @@ export function MapNetwork({ selected, onSelect }: MapNetworkProps) {
         width={size.width}
         height={size.height}
         viewportRef={viewportRef}
-        visibleIds={visibleIds}
-        visibleNodes={visibleNodes}
+        visibleIds={overview ? overviewIds : networkIds}
+        visibleNodes={overview ? overviewNodes : networkNodes}
         onHover={setHoveredId}
         onKeyboardFocus={revealFocusedNode}
         onSelect={onSelect}
@@ -238,9 +257,11 @@ export function MapNetwork({ selected, onSelect }: MapNetworkProps) {
         <span>
           <i className="flow-key" /> Material flow
         </span>
-        <span>
-          <i className="safety-key" /> Safety
-        </span>
+        {!overview && (
+          <span>
+            <i className="safety-key" /> Safety
+          </span>
+        )}
       </div>
     </div>
   );
