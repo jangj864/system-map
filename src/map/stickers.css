@@ -1,0 +1,25 @@
+.paper-map-stickers {
+  pointer-events: none;
+}
+
+.paper-sticker-ink {
+  stroke: #343229;
+  stroke-width: 2.35;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.paper-sticker-leader {
+  stroke: #9e5270;
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  stroke-dasharray: 2 3;
+  opacity: 0.62;
+  fill: none;
+}
+
+.paper-sticker-backing {
+  fill: #faf6eb;
+  stroke: #d5cdbc;
+  stroke-width: 1;
+}

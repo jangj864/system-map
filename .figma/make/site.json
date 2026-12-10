@@ -1,0 +1,11 @@
+{
+  "title": "DIY Recycled Paper | Paper System Map",
+  "description": "Explore an interactive paper lifecycle map to trace waste, discover recycling interventions, and see how discarded materials become a recycled-paper lampshade.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
